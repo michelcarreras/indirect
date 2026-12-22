@@ -39,8 +39,14 @@ if ($origine !== '') {
     if ($hote !== ($_SERVER['HTTP_HOST'] ?? '')) refuser('Appel refusé.', 403);
 }
 
-$brut = file_get_contents('php://input', false, null, 0, 40000);
-$q = json_decode($brut ?: '', true);
+// Une pièce jointe arrive en multipart : PHP la pose dans un fichier temporaire,
+// effacé à la fin de la demande. Le reste arrive en JSON.
+if (isset($_FILES['file'])) {
+    $q = ['action' => 'televerser', 'jeton' => (string)($_POST['jeton'] ?? '')];
+} else {
+    $brut = file_get_contents('php://input', false, null, 0, 300000);
+    $q = json_decode($brut ?: '', true);
+}
 if (!is_array($q)) refuser('Demande illisible.');
 
 function texte(array $q, string $cle, int $max = 200): string {
@@ -81,7 +87,7 @@ if (isset($q['jeton'])) {
     }
 }
 
-function appel(string $chemin, array $params, ?array $donnees, array $entetes = []): array {
+function appel(string $chemin, array $params, array|CURLFile|null $donnees, array $entetes = []): array {
     global $curl, $base, $etat;
     $recus = [];
     if ($etat['token'] !== '') $entetes[] = 'X-Token: ' . $etat['token'];
@@ -94,6 +100,8 @@ function appel(string $chemin, array $params, ?array $donnees, array $entetes = 
     });
     if ($donnees === null) {
         curl_setopt($curl, CURLOPT_HTTPGET, true);
+    } elseif ($donnees instanceof CURLFile) {
+        curl_setopt($curl, CURLOPT_POSTFIELDS, ['file' => $donnees]);
     } else {
         $json = json_encode((object)$donnees, JSON_UNESCAPED_UNICODE);
         curl_setopt($curl, CURLOPT_POSTFIELDS, 'data=' . rawurlencode($json));
@@ -166,12 +174,20 @@ function connexion(array $q): never {
     if (!$compte) refuser('Aucun compte trouvé.', 502);
     $eleve = ($compte['typeCompte'] ?? '') === 'E';
     $liste = $eleve ? [$compte] : ($compte['profile']['eleves'] ?? []);
-    $eleves = array_values(array_map(fn($e) => ['id' => (int)$e['id'], 'prenom' => $e['prenom'] ?? ''], $liste));
+    $eleves = array_values(array_map(fn($e) => [
+        'id' => (int)$e['id'],
+        'prenom' => $e['prenom'] ?? '',
+        'nom' => $e['nom'] ?? '',
+        'classe' => (int)($e['classe']['id'] ?? $e['profile']['classe']['id'] ?? 0),
+        'libelleClasse' => $e['classe']['libelle'] ?? $e['profile']['classe']['libelle'] ?? '',
+    ], $liste));
     if (!$eleves) refuser("Ce type de compte n'est pas encore pris en charge.", 501);
     repondre([
         'jeton' => jeton(),
         'prenom' => $compte['prenom'] ?? '',
+        'id' => (int)$compte['id'],
         'famille' => $eleve ? 0 : (int)$compte['id'],
+        'etablissement' => $compte['nomEtablissement'] ?? '',
         'annee' => $compte['anneeScolaireCourante'] ?? '',
         'eleves' => $eleves,
     ]);
@@ -186,22 +202,104 @@ if ($action === 'qcm') {
     repondre(['cn' => $d['cn'] ?? '', 'cv' => $d['cv'] ?? '']);
 }
 
-// Liste fermée : le relais ne sait que lire ces adresses.
+// Liste fermée d'adresses : le relais n'en appelle aucune autre.
 $id = fn() => motif($q, 'eleve', '/^\d{1,12}$/');
+$num = fn(string $c) => motif($q, $c, '/^\d{1,12}$/');
 $jour = fn(string $c) => motif($q, $c, '/^\d{4}-\d{2}-\d{2}$/');
 $annee = fn() => motif($q, 'annee', '/^(\d{4}-\d{4})?$/');
-$boite = fn() => !empty($q['famille'])
-    ? '/familles/' . motif($q, 'famille', '/^\d{1,12}$/')
-    : '/eleves/' . $id();
+$boite = fn() => '/' . motif($q, 'boite', '/^(eleves|familles)$/') . '/' . $num('bid');
+$ids = function () use ($q): array {
+    $l = array_values(array_filter((array)($q['ids'] ?? []), fn($v) => is_int($v) && $v > 0));
+    if (!$l || count($l) > 200) refuser('Aucun message choisi.');
+    return $l;
+};
+function repondreApres(array $reponse): never {
+    $data = controler(lire($reponse));
+    repondre(['data' => $data, 'jeton' => jeton()]);
+}
+
+if ($action === 'televerser') {
+    $f = $_FILES['file'] ?? null;
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK || $f['size'] > 10 * 1024 * 1024) refuser('Pièce jointe refusée (10 Mo au plus).');
+    $nom = mb_substr(preg_replace('/[\x00-\x1f\/\\\\]+/', '_', (string)$f['name']), 0, 150);
+    repondreApres(appel('/televersement.awp', ['verbe' => 'post'], new CURLFile($f['tmp_name'], 'application/octet-stream', $nom)));
+}
+
+if ($action === 'telecharger') {
+    $params = [
+        'verbe' => 'get',
+        'fichierId' => motif($q, 'fichier', '/^[^\x00-\x1f]{1,300}$/u'),
+        'leTypeDeFichier' => motif($q, 'type', '/^[A-Z_]{1,40}$/'),
+    ];
+    [$statut, $corps] = appel('/telechargement.awp', $params, ['forceDownload' => 0]);
+    $erreur = json_decode($corps, true);
+    if ($statut !== 200 || (is_array($erreur) && isset($erreur['code']))) refuser('Fichier indisponible.', 502);
+    header('Content-Type: application/octet-stream');
+    header('Content-Disposition: attachment');
+    echo $corps;
+    exit;
+}
+
+if ($action === 'marquer') {
+    $geste = motif($q, 'geste', '/^(marquerCommeLu|marquerCommeNonLu|archiver|desarchiver|deplacer|supprimer)$/');
+    $donnees = ['action' => $geste, 'ids' => $ids(), 'anneeMessages' => $annee()];
+    if ($geste === 'deplacer') {
+        $donnees['idClasseur'] = (int)$num('classeur');
+        $donnees['ids'] = array_map(fn($i) => "$i:-1", $donnees['ids']);
+    }
+    if ($geste === 'supprimer') $donnees['idDossier'] = -5; // brouillons seulement
+    repondreApres(appel($boite() . '/messages.awp', ['verbe' => 'put'], $donnees));
+}
+
+if ($action === 'dossier') {
+    $geste = motif($q, 'geste', '/^(creer|renommer|supprimer)$/');
+    if ($geste === 'creer') repondreApres(appel('/messagerie/classeurs.awp', ['verbe' => 'post'], ['libelle' => texte($q, 'libelle', 100)]));
+    $n = (int)$num('classeur');
+    if ($geste === 'supprimer') repondreApres(appel("/messagerie/classeur/$n.awp", ['verbe' => 'delete'], []));
+    repondreApres(appel("/messagerie/classeur/$n.awp", ['verbe' => 'put'], ['id' => $n, 'type' => 'classeur', 'libelle' => texte($q, 'libelle', 100)]));
+}
+
+if ($action === 'envoyer') {
+    $brouillon = !empty($q['brouillon']);
+    $choisir = fn(array $source, array $cles) => array_intersect_key($source, array_flip($cles));
+    $groupes = [];
+    foreach ((array)($q['destinataires'] ?? []) as $d) {
+        if (!is_array($d) || !preg_match('/^(P|A|E|T|W|1|2)$/', (string)($d['type'] ?? '')) || empty($d['id'])) refuser('Destinataire invalide.');
+        $groupes[$d['type']][] = $choisir($d, ['id', 'type', 'civilite', 'nom', 'prenom', 'particule', 'sexe', 'matiere', 'fonction', 'classe', 'responsable', 'isPP', 'uniqID', 'alreadySave', 'to_cc_cci']) + ['to_cc_cci' => 'to', 'isSelected' => true];
+    }
+    if (!$groupes && !$brouillon) refuser('Choisissez au moins un destinataire.');
+    $fichiers = fn(string $c) => array_values(array_map(fn($f) => $choisir((array)$f, ['id', 'libelle', 'displayText', 'unc', 'type', 'date', 'taille']), (array)($q[$c] ?? [])));
+    $message = [
+        'subject' => texte($q, 'sujet', 300),
+        'content' => motif($q, 'contenu', '/^[A-Za-z0-9+\/=]*+$/'), // taille bornée par la lecture de la demande
+        'groupesDestinataires' => array_map(fn($type, $l) => ['destinataires' => $l, 'selection' => ['type' => (string)$type]], array_keys($groupes), array_values($groupes)),
+        'transfertFiles' => $fichiers('transferes'),
+        'files' => array_merge($fichiers('fichiers'), $fichiers('transferes')),
+        'date' => (new DateTime('now', new DateTimeZone('Europe/Paris')))->format('Y-m-d H:i:s'),
+        'read' => true,
+        'from' => ['role' => motif($q, 'boite', '/^(eleves|familles)$/') === 'familles' ? '1' : 'E', 'id' => (int)$num('bid'), 'read' => true],
+        'brouillon' => $brouillon,
+    ];
+    if (!empty($q['brouillonId'])) $message['id'] = $message['draftId'] = (int)$num('brouillonId');
+    if (!empty($q['reponseA'])) $message['responseId'] = (int)$num('reponseA');
+    if (!empty($q['transfertDe'])) $message['forwardId'] = (int)$num('transfertDe');
+    repondreApres(appel($boite() . '/messages.awp', ['verbe' => 'post'], ['message' => $message, 'anneeMessages' => $annee()]));
+}
 
 [$chemin, $params, $donnees] = match ($action) {
     'devoirs' => ["/Eleves/{$id()}/cahierdetexte.awp", [], []],
     'jour' => ["/Eleves/{$id()}/cahierdetexte/{$jour('date')}.awp", [], []],
     'notes' => ["/eleves/{$id()}/notes.awp", [], ['anneeScolaire' => '']],
     'edt' => ["/E/{$id()}/emploidutemps.awp", [], ['dateDebut' => $jour('debut'), 'dateFin' => $jour('fin'), 'avecTrous' => false]],
-    'messages' => [$boite() . '/messages.awp', ['force' => 'false', 'typeRecuperation' => 'received', 'idClasseur' => 0, 'orderBy' => 'date', 'order' => 'desc', 'query' => '', 'onlyRead' => '', 'page' => 0, 'itemsPerPage' => 100, 'getAll' => 0], ['anneeMessages' => $annee()]],
-    'message' => [$boite() . '/messages/' . motif($q, 'id', '/^\d{1,12}$/') . '.awp', ['mode' => 'destinataire'], ['anneeMessages' => $annee()]],
+    'messages' => [$boite() . '/messages.awp', [
+        'force' => 'false', 'typeRecuperation' => motif($q, 'genre', '/^(received|sent|draft|archived|classeur)$/'),
+        'idClasseur' => $num('classeur'), 'orderBy' => 'date', 'order' => 'desc',
+        'query' => mb_substr((string)($q['recherche'] ?? ''), 0, 100), 'onlyRead' => '',
+        'page' => $num('page'), 'itemsPerPage' => 100, 'getAll' => 0,
+    ], ['anneeMessages' => $annee()]],
+    'message' => [$boite() . '/messages/' . $num('id') . '.awp', ['mode' => motif($q, 'mode', '/^(destinataire|expediteur)$/')], ['anneeMessages' => $annee()]],
+    'professeurs' => ['/messagerie/contacts/professeurs.awp', ['nom' => '', 'idEleve' => $id(), 'idClasse' => $num('classe')], []],
+    'personnels' => ['/messagerie/contacts/personnels.awp', [], []],
     default => refuser('Action inconnue.'),
 };
-$data = controler(lire(appel($chemin, ['verbe' => 'get'] + $params, $donnees)));
-repondre(['data' => $data, 'jeton' => jeton()]);
+repondreApres(appel($chemin, ['verbe' => 'get'] + $params, $donnees));

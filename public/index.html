@@ -7,13 +7,14 @@
 <title>Indirect</title>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<script src="messagerie.js" defer></script>
 </head>
 <body>
 <header>
   <strong>Indirect</strong>
   <span class="note">copie d’interface, non officielle</span>
   <a href="contact.php" target="_blank">Contact</a>
-  <span id="qui" hidden><span id="presentation" role="group" aria-label="Présentation"><button data-mode="simple" aria-pressed="true">Simple</button><button data-mode="fidele" aria-pressed="false">Comme l'original</button></span> <select id="eleve" aria-label="Élève"></select> <button id="quitter" class="lien">Se déconnecter</button></span>
+  <span id="qui" hidden><span id="nom"></span> <button id="quitter" class="lien">Se déconnecter</button></span>
 </header>
 
 <main id="accueil">
@@ -36,13 +37,7 @@
 </main>
 
 <div id="appli" hidden>
-  <nav>
-    <div id="espace"></div>
-    <button data-vue="devoirs">Devoirs</button>
-    <button data-vue="edt">Emploi du temps</button>
-    <button data-vue="notes">Notes</button>
-    <button data-vue="messages">Messages</button>
-  </nav>
+  <nav id="menu"></nav>
   <section id="vue" aria-live="polite"></section>
 </div>
 <p id="message" role="alert" hidden></p>

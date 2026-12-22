@@ -23,5 +23,7 @@ Comptes : `demo` (élève) ou `parent`, mot de passe `essai&+"é`. `test/essai.m
 
 ## Limites
 
-Lecture seule. Pas de pièces jointes, pas de simulateur de notes. La question de vérification peut revenir à chaque connexion, puisque rien n'est gardé.
+Messagerie complète sauf le paramétrage (signature, transfert). Les formats d'écriture viennent de clients libres publics ; ils sont testés sur le faux serveur seulement.
+Menus pas encore faits : voir le menu affiché. Cahier de textes, emploi du temps et notes en lecture seule.
+La question de vérification peut revenir à chaque connexion, puisque rien n'est gardé.
 Avant ouverture au public : mentions légales (nom du responsable).
