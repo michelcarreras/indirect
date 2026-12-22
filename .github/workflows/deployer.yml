@@ -46,7 +46,24 @@ jobs:
             mirror --reverse --no-perms --verbose public indirect;
             bye"
 
+      # Le dépôt et ses journaux sont publics : on ne liste que les dossiers cherchés.
+      - name: Situer le dossier sur l'hébergement
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          lftp --env-password -u "$SFTP_USER" "sftp://$SFTP_HOST" -e "
+            set sftp:auto-confirm yes;
+            set net:max-retries 2;
+            echo '--- dossier de connexion'; pwd;
+            echo '--- indirect'; cls -d -1 indirect; cls -1 -a indirect;
+            echo '--- www/indirect'; cls -d -1 www/indirect; cls -1 -a www/indirect;
+            echo '--- www existe ?'; cls -d -1 www;
+            bye" 2>&1 | sed -E "s#/home/[^/ ]+#/home/…#g" || true
+
       - name: Regarder si le site répond
         run: |
           curl -sS -m 20 -D - -o page.html https://indirect.tarkalys.com/ | head -n 12 || true
+          echo '--- en http'; curl -sS -m 20 -o /dev/null -w '%{http_code} %{redirect_url}\n' http://indirect.tarkalys.com/ || true
           grep -o '<title>[^<]*</title>' page.html || echo "::warning::La page d'Indirect n'est pas encore servie à cette adresse."
