@@ -10,6 +10,9 @@ ini_set('log_errors', '0');
 // Le relais s'annonce sous son propre nom : ni faux navigateur, ni faux Origin.
 const AGENT = 'Indirect/0.1 (client non officiel)';
 const VERSION_API = '4.104.3';
+// true : le relais refuse tout, avant le moindre appel à École Directe.
+// Pour rouvrir : mettre false ici et rétablir le formulaire dans index.html.
+const SUSPENDU = true;
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -28,6 +31,7 @@ $base = getenv('ED_API_BASE') ?: 'https://api.ecoledirecte.com/v3';
 $local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
 $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['SERVER_PORT'] ?? '') === '443';
 
+if (SUSPENDU) refuser('La connexion par Indirect est suspendue.', 503);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') refuser('Méthode refusée.', 405);
 if (!$https && !$local) refuser('Connexion non chiffrée refusée.', 403);
 // Seules les pages de ce site peuvent utiliser le relais.

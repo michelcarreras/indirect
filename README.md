@@ -1,5 +1,7 @@
 # Indirect (indirect.tarkalys.com)
 
+**Connexion suspendue** depuis le 22/12/2026 (`SUSPENDU` dans `public/api.php`) : École Directe a signalé enregistrer et analyser les requêtes du relais.
+
 Autre interface pour École Directe. PHP (relais), HTML, CSS et JavaScript, sans framework ni base.
 
 Mise en ligne : chaque push sur `main` envoie `public/` par SFTP dans le dossier `indirect` de l'hébergement OVH (`.github/workflows/deployer.yml`), sans rien supprimer.

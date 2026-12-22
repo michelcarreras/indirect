@@ -24,9 +24,10 @@
   <p>Ce site n'est <b>pas École Directe</b>. C'est une autre interface, non officielle, qui affiche vos données École Directe. Des améliorations de la présentation sont possibles : <a href="contact.php" target="_blank">écrivez-moi</a>.</p>
   <p>Votre identifiant et votre mot de passe passent par son serveur pour être transmis à École Directe.</p>
   <p>Le site ne garde ni identifiant, ni mot de passe, ni aucune donnée scolaire, et ne pose pas de cookie. Comme sur tout site, l'hébergeur (OVHcloud) tient un journal des visites : adresse IP, date, page, navigateur. Il le conserve environ un an et le responsable du site peut le consulter. Votre mot de passe et vos données scolaires n'y figurent pas.</p>
-  <label class="accord"><input type="checkbox" id="compris"> J'ai compris</label>
+  <p><b>La connexion par Indirect est suspendue.</b> Pour vos données, utilisez le site officiel d'École Directe.</p>
+  <label class="accord" hidden><input type="checkbox" id="compris"> J'ai compris</label>
 
-  <form id="connexion" autocomplete="on">
+  <form id="connexion" autocomplete="on" hidden inert>
     <label>Identifiant <input name="identifiant" autocomplete="username" required></label>
     <label>Mot de passe <input name="motdepasse" type="password" autocomplete="current-password" required></label>
     <button id="entrer" disabled>Se connecter</button>
