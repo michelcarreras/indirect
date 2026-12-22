@@ -1,0 +1,52 @@
+name: Déployer
+
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', '.github/workflows/deployer.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploiement
+
+jobs:
+  ovh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier la syntaxe
+        run: for f in public/*.php; do php -l "$f"; done
+
+      - name: Adresse du formulaire de contact
+        env:
+          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+        run: |
+          if [ -n "$CONTACT_EMAIL" ]; then
+            php -r 'file_put_contents("public/contact-config.php", "<?php return " . var_export(getenv("CONTACT_EMAIL"), true) . ";\n");'
+          else
+            echo "::warning::Secret CONTACT_EMAIL absent, formulaire de contact désactivé."
+          fi
+
+      # Envoi dans le seul dossier « indirect », sans --delete : rien n'est supprimé.
+      - name: Envoyer par SFTP
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          sudo apt-get install -y -q lftp >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q lftp; }
+          lftp --env-password -u "$SFTP_USER" "sftp://$SFTP_HOST" -e "
+            set sftp:auto-confirm yes;
+            set cmd:fail-exit yes;
+            set net:max-retries 2;
+            mkdir -p -f indirect;
+            mirror --reverse --no-perms --verbose public indirect;
+            bye"
+
+      - name: Regarder si le site répond
+        run: |
+          curl -sS -m 20 -D - -o page.html https://indirect.tarkalys.com/ | head -n 12 || true
+          grep -o '<title>[^<]*</title>' page.html || echo "::warning::La page d'Indirect n'est pas encore servie à cette adresse."

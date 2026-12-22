@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Indirect</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <strong>Indirect</strong>
+  <span class="note">copie d’interface, non officielle</span>
+  <a href="contact.php" target="_blank">Contact</a>
+  <span id="qui" hidden><span id="presentation" role="group" aria-label="Présentation"><button data-mode="simple" aria-pressed="true">Simple</button><button data-mode="fidele" aria-pressed="false">Comme l'original</button></span> <select id="eleve" aria-label="Élève"></select> <button id="quitter" class="lien">Se déconnecter</button></span>
+</header>
+
+<main id="accueil">
+  <h1>Avant de vous connecter</h1>
+  <p>Ce site n'est <b>pas École Directe</b>. C'est une autre interface, non officielle, qui affiche vos données École Directe. Des améliorations de la présentation sont possibles : <a href="contact.php" target="_blank">écrivez-moi</a>.</p>
+  <p>Votre identifiant et votre mot de passe passent par son serveur pour être transmis à École Directe.</p>
+  <p>Le site ne garde ni identifiant, ni mot de passe, ni aucune donnée scolaire, et ne pose pas de cookie. Comme sur tout site, l'hébergeur (OVHcloud) tient un journal des visites : adresse IP, date, page, navigateur. Il le conserve environ un an et le responsable du site peut le consulter. Votre mot de passe et vos données scolaires n'y figurent pas.</p>
+  <label class="accord"><input type="checkbox" id="compris"> J'ai compris</label>
+
+  <form id="connexion" autocomplete="on">
+    <label>Identifiant <input name="identifiant" autocomplete="username" required></label>
+    <label>Mot de passe <input name="motdepasse" type="password" autocomplete="current-password" required></label>
+    <button id="entrer" disabled>Se connecter</button>
+  </form>
+  <form id="verification" hidden>
+    <fieldset><legend id="question"></legend><div id="choix"></div></fieldset>
+    <button>Répondre</button>
+  </form>
+</main>
+
+<div id="appli" hidden>
+  <nav>
+    <div id="espace"></div>
+    <button data-vue="devoirs">Devoirs</button>
+    <button data-vue="edt">Emploi du temps</button>
+    <button data-vue="notes">Notes</button>
+    <button data-vue="messages">Messages</button>
+  </nav>
+  <section id="vue" aria-live="polite"></section>
+</div>
+<p id="message" role="alert" hidden></p>
+<footer>byMdS</footer>
+</body>
+</html>
