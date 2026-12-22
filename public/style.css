@@ -120,3 +120,6 @@ button.simple{background:var(--carte)}
 /* sur la page de connexion, la signature est sous le bouton */
 .signature{color:var(--gris);font-size:11px;text-align:left}
 #accueil:not([hidden])~#appli[hidden]~footer{display:none}
+/* les cours restent dans leur grille, sans passer sur les onglets */
+.corps{isolation:isolate}
+nav{z-index:3}

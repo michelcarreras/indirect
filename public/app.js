@@ -300,7 +300,7 @@ function grilleHoraire(jours) {
   if (!tous.length) return el('p', {}, 'Pas de cours cette semaine.');
   const debut = Math.floor(Math.min(...tous.map((c) => minutes(c.start_date))) / 60) * 60;
   const fin = Math.ceil(Math.max(...tous.map((c) => minutes(c.end_date))) / 60) * 60;
-  const px = 1.1;
+  const px = 1.6;
   const colonne = (contenu) => {
     const corps = el('div', { class: 'corps' }, contenu);
     corps.style.height = (fin - debut) * px + 'px';
