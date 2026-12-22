@@ -108,3 +108,8 @@ footer{padding:6px 16px;color:var(--gris);font-size:11px;text-align:right}
   .ligne{grid-template-columns:1fr;gap:0}
 }
 .corps{isolation:isolate}
+/* heures figées à gauche et jours figés en haut pendant le défilement */
+.horaire{max-height:calc(100vh - 130px);overflow:auto;padding:0 6px 6px 0}
+.horaire>div:first-child{position:sticky;left:0;z-index:2;background:var(--carte)}
+.horaire h3{position:sticky;top:0;z-index:1;background:var(--carte);padding-top:6px;margin-bottom:10px}
+.horaire>div:first-child h3{z-index:3}
