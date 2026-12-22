@@ -117,3 +117,6 @@ button.simple{background:var(--carte)}
 /* interrupteur : le choix actif est le bouton clair */
 #presentation button{background:transparent;color:#fff}
 #presentation button[aria-pressed=true]{background:#fff;color:#22344d;font-weight:600}
+/* sur la page de connexion, la signature est sous le bouton */
+.signature{color:var(--gris);font-size:11px;text-align:left}
+#accueil:not([hidden])~#appli[hidden]~footer{display:none}

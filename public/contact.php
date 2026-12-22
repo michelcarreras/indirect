@@ -64,6 +64,6 @@ $h = fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 
   </form>
 <?php endif ?>
 </main>
-<footer>byMdS</footer>
+<footer>by MdS 2026</footer>
 </body>
 </html>
