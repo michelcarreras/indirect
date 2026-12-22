@@ -21,7 +21,8 @@ if (str_ends_with($chemin, '/doubleauth.awp')) {
     if ($_GET['verbe'] === 'get') $r(['question' => $b('Quelle est votre année de naissance ?'), 'propositions' => [$b('2010'), $b('2011')]]);
     $r(['cn' => $b('cn'), 'cv' => $b('cv')]);
 }
-if (preg_match('#/cahierdetexte/\d{4}-\d\d-\d\d\.awp$#', $chemin)) $r(['matieres' => [['matiere' => 'FRANÇAIS', 'nomProf' => 'Mme Exemple', 'aFaire' => ['contenu' => $b('<p>Lire les pages <b>12 à 18</b>.<img src=x onerror=alert(1)><a href="javascript:alert(1)">lien</a><script>alert(1)</script></p>'), 'documents' => [['libelle' => 'fiche.pdf']]]]]]);
+if (str_ends_with($chemin, '/cahierdetexte.awp') && ($_GET['verbe'] ?? '') === 'put') { file_put_contents(getenv('JOURNAL') ?: '/dev/null', "put $chemin " . json_encode($d) . "\n", FILE_APPEND); $r([]); }
+if (preg_match('#/cahierdetexte/\d{4}-\d\d-\d\d\.awp$#', $chemin)) $r(['matieres' => [['matiere' => 'FRANÇAIS', 'nomProf' => 'Mme Exemple', 'id' => 55, 'aFaire' => ['idDevoir' => 55, 'contenu' => $b('<p>Lire les pages <b>12 à 18</b>.<img src=x onerror=alert(1)><a href="javascript:alert(1)">lien</a><script>alert(1)</script></p>'), 'documents' => [['libelle' => 'fiche.pdf']]]]]]);
 if (str_ends_with($chemin, '/cahierdetexte.awp')) $r([$j(1) => [['matiere' => 'FRANÇAIS', 'effectue' => false, 'interrogation' => false], ['matiere' => 'MATHÉMATIQUES', 'effectue' => false, 'interrogation' => true]], $j(3) => [['matiere' => 'ANGLAIS', 'effectue' => true, 'interrogation' => false]], $j(4) => [['matiere' => 'HISTOIRE-GÉOGRAPHIE', 'effectue' => false, 'interrogation' => false]]]);
 if (str_ends_with($chemin, '/emploidutemps.awp')) {
     $c = [];
@@ -34,6 +35,23 @@ if (str_ends_with($chemin, '/emploidutemps.awp')) {
 if (str_ends_with($chemin, '/notes.awp')) $r(['periodes' => [['codePeriode' => 'A001', 'periode' => '1er trimestre', 'annuel' => false, 'ensembleMatieres' => ['moyenneGenerale' => '13,4', 'disciplines' => [['codeMatiere' => 'FR', 'discipline' => 'FRANÇAIS', 'moyenne' => '12,5'], ['codeMatiere' => 'MA', 'discipline' => 'MATHÉMATIQUES', 'moyenne' => '14,3']]]]], 'notes' => [['codePeriode' => 'A001', 'codeMatiere' => 'FR', 'devoir' => 'Dictée', 'date' => '2026-11-03', 'coef' => '1', 'valeur' => '12,5', 'noteSur' => '20'], ['codePeriode' => 'A001', 'codeMatiere' => 'MA', 'devoir' => 'Calcul', 'date' => '2026-11-10', 'coef' => '1', 'valeur' => '15', 'noteSur' => '20'], ['codePeriode' => 'A001', 'codeMatiere' => 'MA', 'devoir' => 'Géométrie', 'date' => '2026-12-01', 'coef' => '2', 'valeur' => '14', 'noteSur' => '20']]]);
 // Messagerie inventée. Chaque écriture est notée dans ecritures.log, que le test relit.
 $noter = function () use ($chemin, $d) { file_put_contents(getenv('JOURNAL') ?: '/dev/null', ($_GET['verbe'] ?? '') . " $chemin " . json_encode($d, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND); };
+// Les autres menus
+if (str_ends_with($chemin, '/timelineAccueilCommun.awp')) $r(['postits' => [['dateDebut' => '2026-12-18', 'contenu' => $b('<p>Réunion le 14 janvier.</p>'), 'auteur' => ['nom' => 'Direction']]]]);
+if (str_ends_with($chemin, '/familledocuments.awp')) $r(['notes' => [['id' => 11, 'libelle' => 'Bulletin 1er trimestre', 'type' => 'Note', 'date' => '2026-12-17', 'idEleve' => 7]], 'factures' => []]);
+if (str_ends_with($chemin, '/famillecoordonnees.awp')) $r(['responsable' => ['nom' => 'Essai', 'email' => 'parent@example.org', 'telMobile' => '0600000000', 'idPersonne' => 4]]);
+if (str_ends_with($chemin, '/familleDossierInscription.awp')) $r(['etat' => 'Validé', 'isReinscription' => true]);
+if (str_ends_with($chemin, '/edforms.awp')) { if ($_GET['verbe'] !== 'getlist') $r([], 404); $r([['titre' => 'Sortie au musée', 'dateFin' => '2027-01-10']]); }
+if (str_ends_with($chemin, '/espacestravail.awp')) $r([['id' => 468, 'titre' => 'Chorale', 'resume' => $b('<p>Partitions</p>')]]);
+if (preg_match('#/cloud/([EW])/(\d+)\.awp$#', $chemin, $m)) {
+    $base = "\\0000\\{$m[1]}\\{$m[2]}";
+    if (($_GET['idFolder'] ?? '') !== '') $r([['id' => $base . '\\Dossier', 'libelle' => 'Dossier', 'type' => 'folder', 'children' => [['id' => $base . '\\Dossier\\exercice.pdf', 'libelle' => 'exercice.pdf', 'type' => 'file']]]]);
+    $r([['id' => $base, 'libelle' => 'Racine', 'children' => [['id' => $base . '\\Dossier', 'libelle' => 'Dossier', 'type' => 'folder', 'children' => []], ['id' => $base . '\\notes.txt', 'libelle' => 'notes.txt', 'type' => 'file']]]]);
+}
+if (str_ends_with($chemin, '/comptes/detail.awp')) $r(['comptes' => [['libelle' => 'Scolarité', 'solde' => -120.5, 'ecritures' => [['date' => '2026-12-01', 'libelle' => 'Cantine décembre', 'montant' => -120.5]]]]]);
+if (str_ends_with($chemin, '/eleveCarnetCorrespondance.awp')) $r(['correspondances' => [['type' => 'Information', 'dateCreation' => '2026-12-10 09:00', 'auteur' => ['nom' => 'Exemple'], 'contenu' => $b('<p>Oubli de matériel.</p>')]]]);
+if (str_ends_with($chemin, '/viescolaire.awp')) $r(['absencesRetards' => [['typeElement' => 'Retard', 'displayDate' => 'le 03/12', 'motif' => 'Bus', 'justifie' => true]], 'sanctionsEncouragements' => []]);
+if (str_ends_with($chemin, '/viedelaclasse.awp')) $r(['actualites' => [['titre' => 'Photo de classe', 'date' => '2026-12-01']]]);
+if (str_ends_with($chemin, '/manuelsNumeriques.awp')) $r([['libelle' => 'Manuel de français', 'url' => 'https://example.org/manuel']]);
 if (str_ends_with($chemin, '/televersement.awp')) { $r(['unc' => 'tmp/' . $_FILES['file']['name'], 'libelle' => $_FILES['file']['name']]); }
 if (str_ends_with($chemin, '/telechargement.awp')) { header('Content-Type: application/pdf'); echo 'contenu du fichier'; exit; }
 if (str_contains($chemin, '/contacts/professeurs.awp')) $r(['contacts' => [['id' => 21, 'civilite' => 'Mme', 'nom' => 'EXEMPLE', 'prenom' => 'A.', 'classes' => [['matiere' => 'FRANÇAIS']]]]]);

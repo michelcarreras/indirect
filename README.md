@@ -24,6 +24,6 @@ Comptes : `demo` (élève) ou `parent`, mot de passe `essai&+"é`. `test/essai.m
 ## Limites
 
 Messagerie complète sauf le paramétrage (signature, transfert). Les formats d'écriture viennent de clients libres publics ; ils sont testés sur le faux serveur seulement.
-Menus pas encore faits : voir le menu affiché. Cahier de textes, emploi du temps et notes en lecture seule.
+Tous les menus sont là sauf « Mes Applis » (adresse inconnue). Pas de paiement, de signature, de réponse aux formulaires, de justification d'absence ni de modification des coordonnées. Plusieurs formats de réponse ne sont pas publiés : ces écrans restent à vérifier sur un compte réel.
 La question de vérification peut revenir à chaque connexion, puisque rien n'est gardé.
 Avant ouverture au public : mentions légales (nom du responsable).

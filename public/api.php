@@ -229,9 +229,10 @@ if ($action === 'telecharger') {
     $params = [
         'verbe' => 'get',
         'fichierId' => motif($q, 'fichier', '/^[^\x00-\x1f]{1,300}$/u'),
-        'leTypeDeFichier' => motif($q, 'type', '/^[A-Z_]{1,40}$/'),
+        'leTypeDeFichier' => motif($q, 'type', '/^[A-Za-z0-9_]{1,40}$/'),
     ];
-    [$statut, $corps] = appel('/telechargement.awp', $params, ['forceDownload' => 0]);
+    $ancienne = motif($q, 'annee', '/^(\d{4}-\d{4})?$/');
+    [$statut, $corps] = appel('/telechargement.awp', $params, ['forceDownload' => 0, 'archive' => $ancienne !== '', 'anneeArchive' => $ancienne]);
     $erreur = json_decode($corps, true);
     if ($statut !== 200 || (is_array($erreur) && isset($erreur['code']))) refuser('Fichier indisponible.', 502);
     header('Content-Type: application/octet-stream');
@@ -239,6 +240,21 @@ if ($action === 'telecharger') {
     echo $corps;
     exit;
 }
+
+// Cocher ou décocher un devoir
+if ($action === 'cocher') {
+    $n = (int)$num('devoir');
+    $fait = !empty($q['fait']);
+    repondreApres(appel("/Eleves/{$id()}/cahierdetexte.awp", ['verbe' => 'put'], ['idDevoirsEffectues' => $fait ? [$n] : [], 'idDevoirsNonEffectues' => $fait ? [] : [$n]]));
+}
+
+// Cloud d'un élève (E) ou espace de travail (W)
+$nuage = fn() => '/cloud/' . motif($q, 'genre', '/^[EW]$/') . '/' . $num('numero') . '.awp';
+$dossierCloud = function () use ($q): array {
+    $d = (string)($q['chemin'] ?? '');
+    if (strlen($d) > 600 || preg_match('/[\x00-\x1f]|\.\./', $d)) refuser('Dossier invalide.');
+    return $d === '' ? [] : ['idFolder' => $d];
+};
 
 if ($action === 'marquer') {
     $geste = motif($q, 'geste', '/^(marquerCommeLu|marquerCommeNonLu|archiver|desarchiver|deplacer|supprimer)$/');
@@ -300,6 +316,18 @@ if ($action === 'envoyer') {
     'message' => [$boite() . '/messages/' . $num('id') . '.awp', ['mode' => motif($q, 'mode', '/^(destinataire|expediteur)$/')], ['anneeMessages' => $annee()]],
     'professeurs' => ['/messagerie/contacts/professeurs.awp', ['nom' => '', 'idEleve' => $id(), 'idClasse' => $num('classe')], []],
     'personnels' => ['/messagerie/contacts/personnels.awp', [], []],
+    'accueil' => [motif($q, 'boite', '/^(eleves|familles)$/') === 'familles' ? '/1/' . $num('bid') . '/timelineAccueilCommun.awp' : '/E/' . $num('bid') . '/timelineAccueilCommun.awp', [], []],
+    'documents' => ['/familledocuments.awp', ['archive' => $annee()], []],
+    'coordonnees' => ['/famillecoordonnees.awp', [], []],
+    'inscription' => ['/inscriptions/familleDossierInscription.awp', [], []],
+    'formulaires' => ['/edforms.awp', [], empty($q['eleve']) ? [] : ['eleveId' => (int)$id()]],
+    'espaces' => [(empty($q['eleve']) ? '/1/' . $num('bid') : '/E/' . $id()) . '/espacestravail.awp', ['typeModule' => 'espaceTravail'], []],
+    'cloud' => [$nuage(), $dossierCloud(), []],
+    'finances' => ['/comptes/detail.awp', [], []],
+    'carnet' => ["/eleves/{$id()}/eleveCarnetCorrespondance.awp", [], []],
+    'viescolaire' => ["/eleves/{$id()}/viescolaire.awp", [], []],
+    'viedeclasse' => ['/Classes/' . $num('classe') . '/viedelaclasse.awp', [], []],
+    'manuels' => ["/Eleves/{$id()}/manuelsNumeriques.awp", [], []],
     default => refuser('Action inconnue.'),
 };
-repondreApres(appel($chemin, ['verbe' => 'get'] + $params, $donnees));
+repondreApres(appel($chemin, ['verbe' => $action === 'formulaires' ? 'getlist' : 'get'] + $params, $donnees));

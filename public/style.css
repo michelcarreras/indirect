@@ -113,3 +113,21 @@ footer{padding:6px 16px;color:var(--gris);font-size:11px;text-align:right}
 .horaire>div:first-child{position:sticky;left:0;z-index:2;background:var(--carte)}
 .horaire h3{position:sticky;top:0;z-index:1;background:var(--carte);padding-top:6px;margin-bottom:10px}
 .horaire>div:first-child h3{z-index:3}
+[data-vue=accueil]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M3 11l9-8 9 8M5 10v10h14V10'/%3E%3C/svg%3E")}
+[data-vue=documents]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 3h9l4 4v14H6zM15 3v4h4'/%3E%3C/svg%3E")}
+[data-vue=coordonnees]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-5 15-5 16 0'/%3E%3C/svg%3E")}
+[data-vue=inscription]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 4h14v17H5zM9 9h6M9 13h6M9 17h3'/%3E%3C/svg%3E")}
+[data-vue=formulaires]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 3h14v18H5zM9 9a3 3 0 116 0c0 2-3 2-3 4M12 17v.5'/%3E%3C/svg%3E")}
+[data-vue=espaces]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M3 6h7l2 3h9v10H3z'/%3E%3C/svg%3E")}
+[data-vue=finances]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M3 6h18v12H3zM3 10h18'/%3E%3C/svg%3E")}
+[data-vue=carnet]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 3h14v18H5zM9 8l2 2 4-4M9 15h6'/%3E%3C/svg%3E")}
+[data-vue=viescolaire]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 3l9 5-9 5-9-5zM6 10v6c3 3 9 3 12 0v-6'/%3E%3C/svg%3E")}
+[data-vue=viedeclasse]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E")}
+[data-vue=manuels]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 4h6a3 3 0 012 1 3 3 0 012-1h6v15h-8l-1 1-1-1H4z'/%3E%3C/svg%3E")}
+[data-vue=cloud]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M7 18a4 4 0 010-8 6 6 0 0111 2 3 3 0 010 6z'/%3E%3C/svg%3E")}
+.rangee{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--trait)}
+.rangee:last-child{border-bottom:0}
+.liste+h2,.carte+h2{margin-top:18px}
+.fiche{margin:0;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:2px 12px}
+.fiche dt{color:var(--gris)}.fiche dd{margin:0;overflow-wrap:anywhere}
+.montant{font-weight:600;white-space:nowrap}

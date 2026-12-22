@@ -33,6 +33,21 @@ await page.click('#entrer');
 await page.getByLabel('2010').check();
 await page.click('#verification button');
 
+// Parents : chaque menu mène à un écran qui affiche quelque chose
+await voir('Réunion le 14 janvier');
+for (const [vue, attendu] of [['documents', 'Bulletin 1er trimestre'], ['coordonnees', 'parent@example.org'], ['inscription', 'Validé'], ['formulaires', 'Sortie au musée'], ['espaces', 'Chorale'], ['finances', 'Cantine décembre']]) {
+  await menu('Menu parents', vue).click();
+  await voir(attendu);
+}
+await menu('Menu parents', 'documents').click();
+const [doc] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Bulletin 1er trimestre' }).click()]);
+verifier(!!doc, 'document');
+await menu('Menu parents', 'espaces').click();
+await page.getByRole('button', { name: 'Chorale', exact: true }).click();
+await voir('notes.txt');
+await page.screenshot({ path: `${sortie}/7-espaces.png` });
+await menu('Menu parents', 'messagerie').click();
+
 // Messagerie des parents
 await voir('Sortie du 14 janvier');
 await voir('Cantine');
@@ -97,6 +112,13 @@ await page.locator('.tete', { hasText: 'Camille' }).click();
 await voir('SIXIEME A');
 await menu('Camille', 'messagerie').click();
 await voir('Sortie du 14 janvier');
+for (const [vue, attendu] of [['accueil', 'Réunion le 14 janvier'], ['carnet', 'Oubli de matériel'], ['viescolaire', 'Bus'], ['viedeclasse', 'Photo de classe'], ['manuels', 'Manuel de français'], ['formulaires', 'Sortie au musée'], ['cloud', 'notes.txt']]) {
+  await menu('Camille', vue).click();
+  await voir(attendu);
+}
+await page.getByRole('button', { name: '📁 Dossier' }).click();
+await voir('exercice.pdf');
+await page.screenshot({ path: `${sortie}/8-cloud.png` });
 await menu('Camille', 'edt').click();
 await page.locator('.horaire').waitFor();
 await page.screenshot({ path: `${sortie}/4-edt.png` });
@@ -107,6 +129,8 @@ await voir('MATHÉMATIQUES (contrôle)');
 await page.screenshot({ path: `${sortie}/5-cahier.png` });
 await page.locator('.ligne').first().click();
 await voir('12 à 18');
+await page.getByLabel('Effectué').check();
+await fait('"idDevoirsEffectues":[55]');
 verifier(await page.locator('.contenu img, .contenu script, .contenu a[href^=javascript]').count() === 0, 'HTML nettoyé');
 await page.setViewportSize({ width: 620, height: 800 });
 await menu('Camille', 'edt').click();

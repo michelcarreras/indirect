@@ -15,7 +15,7 @@ function el(nom, attrs = {}, ...enfants) {
     if (k.startsWith('on')) e[k] = v;
     else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
   }
-  e.append(...enfants.flat().filter((x) => x != null && x !== false));
+  e.append(...enfants.flat(Infinity).filter((x) => x != null && x !== false));
   return e;
 }
 
@@ -76,9 +76,9 @@ async function lire(action, plus = {}) {
   return j.data;
 }
 
-async function telecharger(fichier, type, nom) {
+async function telecharger(fichier, type, nom, annee = '') {
   try {
-    const r = await appeler(json({ action: 'telecharger', jeton, fichier: String(fichier), type }));
+    const r = await appeler(json({ action: 'telecharger', jeton, fichier: String(fichier), type, annee }));
     if (!r.ok) await reponseJson(r);
     const url = URL.createObjectURL(await r.blob());
     el('a', { href: url, download: nom }).click();
@@ -109,7 +109,7 @@ async function connecter(fa) {
   $('#nom').textContent = [compte.prenom, compte.famille ? '· Famille' : ''].join(' ');
   $('#accueil').hidden = true;
   $('#appli').hidden = $('#qui').hidden = false;
-  if (compte.famille) ouvrir('messagerie', 'P'); else ouvrir('devoirs', compte.eleves[0].id);
+  if (compte.famille) ouvrir('accueil', 'P'); else ouvrir('accueil', compte.eleves[0].id);
 }
 
 async function envoyerFormulaire(formulaire, travail) {
@@ -147,8 +147,10 @@ function deconnecter() {
 $('#quitter').onclick = deconnecter;
 
 /* ---------- menu, comme l'original ---------- */
-const MENU_PARENTS = [['messagerie', 'Messagerie']];
-const MENU_ELEVE = [['messagerie', 'Messagerie'], ['edt', 'Emploi du temps'], ['notes', 'Notes'], ['devoirs', 'Cahier de textes']];
+const MENU_PARENTS = [['accueil', 'Accueil'], ['messagerie', 'Messagerie'], ['documents', 'Documents'], ['coordonnees', 'Vos informations'],
+  ['inscription', 'Dossier d’inscription'], ['formulaires', 'Formulaires & sondages'], ['espaces', 'Espaces de travail'], ['finances', 'Situation financière']];
+const MENU_ELEVE = [['accueil', 'Accueil'], ['messagerie', 'Messagerie'], ['edt', 'Emploi du temps'], ['carnet', 'Carnet de correspondance'], ['viescolaire', 'Vie scolaire'],
+  ['viedeclasse', 'Vie de classe'], ['notes', 'Notes'], ['devoirs', 'Cahier de textes'], ['manuels', 'Manuels & ressources'], ['formulaires', 'Formulaires & sondages'], ['cloud', 'Mon cloud']];
 const eleveCourant = () => compte.eleves.find((e) => e.id === qui);
 
 function dessinerMenu() {
@@ -158,7 +160,7 @@ function dessinerMenu() {
   $('#menu').replaceChildren(
     el('div', { class: 'espace' }, compte.famille ? 'Mon espace Famille' : 'Mon espace Élève'),
     ...groupes.map(([cle, titre, entrees]) => el('div', { class: 'groupe' },
-      el('button', { class: 'tete', 'aria-expanded': String(cle === qui), onclick: () => ouvrir(entrees[0][0], cle) }, titre),
+      el('button', { class: 'tete', 'aria-expanded': String(cle === qui), onclick: () => ouvrir(cle === 'P' ? 'messagerie' : 'devoirs', cle) }, titre),
       cle === qui ? entrees.map(([vue, nom]) => el('button', { 'data-vue': vue, 'aria-current': vue === rubrique ? 'page' : false, onclick: () => ouvrir(vue, qui) }, nom)) : null)));
 }
 
@@ -205,8 +207,21 @@ VUES.jour = async (date) => {
   return [titre(dateLongue(date), el('button', { class: 'simple', onclick: () => ouvrir('devoirs') }, 'Retour')),
     ...(data.matieres || []).filter((m) => m.aFaire).map((m) => el('article', { class: 'carte' },
       el('h3', {}, m.matiere, ' ', el('span', { class: 'petit' }, m.nomProf || '')),
+      caseFait(m),
       riche(b64(m.aFaire.contenu)), piecesJointes(m.aFaire.documents, 'FICHIER_CDT')))];
 };
+
+function caseFait(m) {
+  const numero = m.aFaire.idDevoir || m.id;
+  const c = el('input', { type: 'checkbox', onchange: async () => {
+    c.disabled = true;
+    try { await lire('cocher', { devoir: String(numero), fait: c.checked }); dire(c.checked ? 'Marqué comme fait.' : 'Marqué à faire.', true); }
+    catch (e) { c.checked = !c.checked; dire(e.message); }
+    c.disabled = false;
+  } });
+  c.checked = !!m.aFaire.effectue;
+  return el('label', { class: 'petit' }, c, ' Effectué');
+}
 
 VUES.edt = async () => {
   const fin = new Date(lundi); fin.setDate(fin.getDate() + 5);
