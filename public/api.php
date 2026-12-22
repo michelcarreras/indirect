@@ -326,6 +326,7 @@ if ($action === 'envoyer') {
     'finances' => ['/comptes/detail.awp', [], []],
     'carnet' => ["/eleves/{$id()}/eleveCarnetCorrespondance.awp", [], []],
     'viescolaire' => ["/eleves/{$id()}/viescolaire.awp", [], []],
+    'autorisations' => ["/eleves/{$id()}/niveaux/0/autorisationsSortie.awp", [], []],
     'viedeclasse' => ['/Classes/' . $num('classe') . '/viedelaclasse.awp', [], []],
     'manuels' => ["/Eleves/{$id()}/manuelsNumeriques.awp", [], []],
     default => refuser('Action inconnue.'),

@@ -131,3 +131,15 @@ footer{padding:6px 16px;color:var(--gris);font-size:11px;text-align:right}
 .fiche{margin:0;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:2px 12px}
 .fiche dt{color:var(--gris)}.fiche dd{margin:0;overflow-wrap:anywhere}
 .montant{font-weight:600;white-space:nowrap}
+
+.onglets{display:flex;flex-wrap:wrap;gap:2px;border-bottom:2px solid var(--trait);margin-bottom:12px}
+.onglets button{background:none;border:0;border-radius:0;color:var(--gris);padding:5px 12px;margin-bottom:-2px;border-bottom:2px solid transparent}
+.onglets button[aria-current]{color:#002a80;font-weight:600;border-bottom-color:var(--bleu)}
+.defile{overflow-x:auto;margin-bottom:10px}
+.compteurs{display:flex;gap:22px;flex-wrap:wrap}.compteurs b{font-size:22px}
+.graphe{background:var(--carte);border:1px solid var(--trait);border-radius:4px;padding:10px;max-width:760px}
+.graphe svg{display:block;width:100%;height:auto;font-family:inherit}
+.graphe text{fill:var(--encre);font-size:12px}.graphe text.petit{fill:var(--gris);font-size:11px}
+.legende{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-bottom:6px}
+.legende i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;background:var(--c)}
+.graphe+h2{margin-top:18px}

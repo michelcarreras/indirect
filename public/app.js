@@ -243,31 +243,6 @@ VUES.edt = async () => {
     grilleHoraire(jours)];
 };
 
-VUES.notes = async () => {
-  const data = await lire('notes');
-  const periodes = (data.periodes || []).filter((p) => !p.annuel);
-  const notes = data.notes || [];
-  // Par défaut, la dernière période qui contient des notes.
-  if (!periodes.some((p) => p.codePeriode === periode)) {
-    periode = ([...periodes].reverse().find((p) => notes.some((n) => n.codePeriode === p.codePeriode)) || periodes[0])?.codePeriode;
-  }
-  const p = periodes.find((x) => x.codePeriode === periode);
-  if (!p) return [titre('Notes', precision()), el('p', {}, 'Pas encore de notes.')];
-  const choix = el('select', { 'aria-label': 'Période', onchange: () => { periode = choix.value; ouvrir('notes'); } },
-    periodes.map((x) => el('option', { value: x.codePeriode }, x.periode)));
-  choix.value = periode;
-  const ensemble = p.ensembleMatieres || {};
-  const rangs = (ensemble.disciplines || []).filter((d) => !d.groupeMatiere).map((d) => el('tr', {},
-    el('td', {}, d.discipline),
-    el('td', {}, el('b', {}, d.moyenne || '')),
-    el('td', {}, notes.filter((n) => n.codePeriode === periode && n.codeMatiere === d.codeMatiere && (n.codeSousMatiere || '') === (d.codeSousMatiere || ''))
-      .map((n) => el('span', { class: 'n', title: `${n.devoir}, ${n.date}, coef. ${n.coef}` },
-        n.valeur ? `${n.nonSignificatif ? '(' : ''}${n.valeur}/${n.noteSur}${n.nonSignificatif ? ')' : ''}` : 'évaluation')))));
-  return [titre('Notes', precision(), choix),
-    ensemble.moyenneGenerale ? el('p', {}, 'Moyenne générale : ', el('b', {}, ensemble.moyenneGenerale)) : null,
-    el('table', {}, el('tr', {}, ['Matière', 'Moyenne', 'Notes'].map((t) => el('th', {}, t))), rangs)];
-};
-
 const couleur = (c) => (/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#999999');
 
 function blocCours(c) {

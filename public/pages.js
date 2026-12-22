@@ -12,6 +12,11 @@ const carte = (...c) => el('article', { class: 'carte' }, ...c);
 const tableau = (lignes) => (lignes.length ? el('div', { class: 'liste' }, lignes) : null);
 const rangee = (gauche, droite) => el('div', { class: 'rangee' }, el('span', {}, gauche), droite);
 const fichier = (id, type, nom) => el('button', { class: 'lien', onclick: () => telecharger(id, type, nom) }, nom);
+const onglets = (noms, actif, choisir) => el('div', { class: 'onglets' }, noms.map((n) =>
+  el('button', { 'aria-current': n === actif ? 'page' : null, onclick: () => choisir(n) }, n)));
+// Tableau à en-têtes ; il défile de côté sur les petits écrans.
+const grille = (entetes, lignes) => el('div', { class: 'defile' }, el('table', {},
+  el('tr', {}, entetes.map((t) => el('th', {}, t))), lignes.map((l) => el('tr', {}, l.map((c) => el('td', {}, c))))));
 const texte64 = (s) => (s && /^[A-Za-z0-9+/=\s]+$/.test(s) && s.replace(/\s/g, '').length % 4 === 0 && s.length > 7 ? riche(b64(s)) : s ? riche(s) : null);
 
 const TECHNIQUE = /^(id|uid|code|idLogin|token|photo|logo|couleur|color|html)$|^id[A-Z]|Id$|Token$/;
@@ -90,6 +95,8 @@ VUES.formulaires = async () => {
       f.description ? riche(f.description) : null)) : [vide('Aucun formulaire ni sondage.')])];
 };
 
+const poids = (o) => (!o ? '' : o < 1e6 ? Math.ceil(o / 1000) + ' Ko' : (o / 1e6).toFixed(1).replace('.', ',') + ' Mo');
+
 // Explorateur commun au cloud et aux espaces de travail.
 function explorateur(genre, numero) {
   const zone = el('div', {});
@@ -112,12 +119,13 @@ function explorateur(genre, numero) {
       const nom = c.libelle || c.titre || 'Sans nom';
       const marque = `\\${genre}\\${numero}`;
       const dossier = Array.isArray(c.children) || c.type === 'folder';
-      return rangee(dossier
+      const qui_ = c.proprietaire ? [c.proprietaire.prenom, c.proprietaire.nom].filter(Boolean).join(' ') : '';
+      return [dossier
         ? el('button', { class: 'lien', onclick: () => aller(c, String(c.id).slice(String(c.id).indexOf(marque) + marque.length)) }, '📁 ' + nom)
-        : fichier(c.id, 'CLOUD', nom), el('span', { class: 'petit' }, jourFr(c.date)));
+        : fichier(c.id, 'CLOUD', nom), jourFr(c.date), qui_, dossier ? '' : poids(c.taille)];
     });
     zone.replaceChildren(...[pile.length > 1 ? el('button', { class: 'simple', onclick: () => { pile.pop(); dessiner(); } }, 'Dossier précédent') : null,
-      tableau(lignes) || vide('Dossier vide.')].filter(Boolean));
+      lignes.length ? grille(['Nom', 'Date', 'Propriétaire', 'Taille'], lignes) : vide('Le dossier est vide.')].filter(Boolean));
   }
   aller(null, '');
   return zone;
@@ -134,42 +142,80 @@ VUES.espaces = async () => {
       e.resume ? texte64(e.resume) : null)) : [vide('Aucun espace de travail.')]), contenu];
 };
 
-VUES.finances = async () => {
+VUES.finances = async (onglet = 'Votre compte') => {
+  const tete = [entete('Situation financière'), onglets(['Votre compte', 'Vos factures'], onglet, (n) => ouvrir('finances', qui, n))];
+  if (onglet === 'Vos factures') {
+    const docs = await lire('documents', { ...boiteCourante(), annee: '' });
+    return [...tete, tableau((docs?.factures || []).map((d) => rangee(fichier(d.id, d.type || 'Facture', d.libelle || 'Facture'),
+      el('span', { class: 'petit' }, jourFr(d.date))))) || vide('Aucune facture.')];
+  }
   const data = await lire('finances', boiteCourante());
   const comptes = data?.comptes || [];
-  const ecritures = (liste) => tableau((liste || []).map((e) => rangee([jourFr(e.date), ' ', e.libelle || ''], el('span', { class: 'montant' }, euros(e.montant)))));
-  return [entete('Situation financière'), vide('Les paiements se font sur le site officiel.'),
-    ...(comptes.length ? comptes.flatMap((c) => [el('h2', {}, `${c.libelle || c.libelleCompte || c.codeCompte || 'Compte'} : ${euros(c.solde)}`),
-      c.avenir?.length ? el('h3', {}, 'À venir') : null, ecritures(c.avenir), c.ecritures?.length ? el('h3', {}, 'Écritures') : null, ecritures(c.ecritures)]) : [vide('Aucun compte.')])];
+  const jour = (d) => (/^\d{4}-\d\d-\d\d/.test(d || '') ? new Date(d.slice(0, 10) + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : d || '');
+  const nombre = (n) => Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ligne = (avant) => (e) => [jour(e.date),
+    [avant, e.libelle || '', e.idPieceJointe ? [' ', fichier(e.idPieceJointe, 'Facture', 'Consulter')] : null],
+    typeof e.montant === 'number' && e.montant < 0 ? el('span', { class: 'montant' }, nombre(e.montant)) : '',
+    typeof e.montant === 'number' && e.montant >= 0 ? el('span', { class: 'montant' }, nombre(e.montant)) : ''];
+  return [...tete, vide('Les paiements et le mode de règlement se gèrent sur le site officiel.'),
+    ...(comptes.length ? comptes.flatMap((c) => {
+      const lignes = [...(c.ecritures || []).map(ligne('')), ...(c.avenir || []).map(ligne('À venir : '))];
+      const acomptes = c.accomptesEtCautions || c.acomptesEtCautions || [];
+      return [el('h2', {}, c.libelle || c.libelleCompte || c.codeCompte || 'Compte'),
+        typeof c.solde === 'number' ? el('p', {}, c.solde < 0 ? 'Solde débiteur : ' : 'Solde créditeur : ', el('b', {}, euros(c.solde))) : null,
+        lignes.length ? grille(['Date', 'Libellé', 'Débit', 'Crédit'], lignes) : vide('Aucune écriture.'),
+        acomptes.length ? [el('h3', {}, 'Acomptes et cautions versés'), acomptes.map((x) => (typeof x === 'string' ? el('p', {}, x) : fiche(x)))] : null];
+    }) : [vide('Aucun compte.')])];
 };
 
 VUES.carnet = async () => {
   const data = await lire('carnet');
   const liste = [...(data?.correspondances || [])].sort((a, b) => String(b.dateCreation).localeCompare(a.dateCreation));
-  return [entete('Carnet de correspondance'), ...(liste.length ? liste.map((c) => carte(
-    el('h3', {}, c.type || 'Communication'),
-    el('p', { class: 'petit' }, [jourFr(c.dateCreation), [c.auteur?.prenom, c.auteur?.nom].filter(Boolean).join(' ')].filter(Boolean).join(' · ')),
+  const heure = (d) => (String(d || '').length >= 16 ? ' à ' + String(d).slice(11, 16) : '');
+  return [entete('Carnet de correspondance'), vide('Pour ajouter une correspondance, passez par le site officiel.'), ...(liste.length ? liste.map((c) => carte(
+    el('p', {}, 'Auteur : ', el('b', {}, [c.auteur?.prenom, c.auteur?.nom].filter(Boolean).join(' ') || '—'),
+      el('span', { class: 'petit' }, '  ' + jourFr(c.dateCreation) + heure(c.dateCreation))),
+    el('h3', {}, 'Objet : ' + (c.type || 'Communication')),
     c.contenu ? texte64(c.contenu) : null,
     c.urlFichier ? fichier(c.urlFichier, 'CORRESPONDANCE', 'Voir le document') : null,
     c.isSignatureDemandee && !c.signature ? el('p', { class: 'controle' }, 'Signature demandée, à faire sur le site officiel.') : null)) : [vide('Aucune correspondance.')])];
 };
 
-VUES.viescolaire = async () => {
+VUES.viescolaire = async (onglet = 'Évènements') => {
+  const tete = [entete('Vie scolaire'), onglets(['Évènements', 'Autorisations annuelles'], onglet, (n) => ouvrir('viescolaire', qui, n))];
+  if (onglet !== 'Évènements') {
+    const data = await lire('autorisations');
+    return [...tete, fiche(data?.autorisations || data) || vide('Aucune autorisation.')];
+  }
   const data = await lire('viescolaire');
   const propre = (t) => String(t || '').replace(/\n/g, ' ').trim();
-  const bloc = (nom, liste, detail) => [el('h2', {}, nom), tableau((liste || []).map((a) => rangee(
-    [el('b', {}, propre(a.displayDate || jourFr(a.date))), ' ', [a.typeElement || a.libelle, a.matiere, a.motif, a.par && 'par ' + a.par, a.commentaire].map(propre).filter(Boolean).join(' · ')], detail(a)))) || vide('Rien à signaler.')];
-  return [entete('Vie scolaire'),
-    ...bloc('Absences et retards', data?.absencesRetards, (a) => el('span', { class: a.justifie ? 'petit' : 'controle' }, a.justifie ? 'Justifié' : 'Non justifié')),
-    ...bloc('Sanctions et encouragements', data?.sanctionsEncouragements, () => null),
-    data?.dispenses?.length ? el('h2', {}, 'Dispenses') : null, data?.dispenses?.length ? fiche(data.dispenses) : null];
+  const quand = (a) => propre(a.displayDate || jourFr(a.date));
+  const absences = data?.absencesRetards || [];
+  const autres = data?.sanctionsEncouragements || [];
+  const bravo = (a) => /mention|f[ée]licit|encourag|compliment|r[ée]compense/i.test(`${a.typeElement} ${a.libelle}`);
+  const felicitations = autres.filter(bravo), sanctions = autres.filter((a) => !bravo(a));
+  const compteur = (n, mot) => el('span', {}, el('b', {}, String(n)), ` ${mot}${n > 1 ? 's' : ''}`);
+  const section = (nom, entetes, lignes) => [el('h2', {}, nom), lignes.length ? grille(entetes, lignes) : vide('Rien à signaler.')];
+  return [...tete,
+    el('p', { class: 'compteurs' },
+      compteur(absences.filter((a) => /retard/i.test(a.typeElement)).length, 'retard'),
+      compteur(absences.filter((a) => !/retard/i.test(a.typeElement)).length, 'absence'),
+      compteur(sanctions.length, 'incident'), compteur(felicitations.length, 'mention')),
+    ...section('Absences et retards', ['Absence / Retard', 'Durée', 'Justifiée ?', 'Motif'], absences.map((a) => [quand(a), propre(a.libelle),
+      el('span', { class: a.justifie ? '' : 'controle' }, a.justifie ? 'Oui' : 'Non'), [propre(a.motif), propre(a.commentaire)].filter(Boolean).join(' · ')])),
+    ...section('Sanctions, punitions et incidents', ['Type', 'Date', 'Motif', 'Par', 'Date de déroulement'],
+      sanctions.map((a) => [propre(a.typeElement), quand(a), [a.libelle, a.motif, a.commentaire].map(propre).filter(Boolean).join(' · '), propre(a.par), propre(a.dateDeroulement)])),
+    ...section('Félicitations', ['Mention', 'Date', 'Motif', 'Par'],
+      felicitations.map((a) => [propre(a.typeElement), quand(a), [a.libelle, a.motif, a.commentaire].map(propre).filter(Boolean).join(' · '), propre(a.par)])),
+    data?.permisPoint && fiche(data.permisPoint) ? [el('h2', {}, 'Permis à points'), fiche(data.permisPoint)] : null,
+    data?.dispenses?.length ? [el('h2', {}, 'Dispenses'), fiche(data.dispenses)] : null].flat(Infinity);
 };
 
 VUES.viedeclasse = async () => {
   const classe = eleveCourant()?.classe;
   if (!classe) return [entete('Vie de classe'), vide('Classe inconnue.')];
   const data = await lire('viedeclasse', { classe: String(classe) });
-  return [entete('Vie de classe'), fiche(data) || vide('Rien pour le moment.')];
+  return [entete('Vie de classe'), fiche(data) || vide('Aucun contenu n’est disponible.')];
 };
 
 VUES.manuels = async () => {
