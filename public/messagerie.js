@@ -79,7 +79,7 @@ VUES.messagerie = async () => {
         el('option', { value: '' }, 'Déplacer vers…'), etat.genre === 'classeur' ? el('option', { value: '0' }, 'Boîte de réception') : null,
         etat.classeurs.map((c) => el('option', { value: String(c.id) }, c.libelle))) : null;
       actions = [geste('Marquer lu', ['marquerCommeLu']), geste('Marquer non lu', ['marquerCommeNonLu']), ranger,
-        etat.genre === 'archived' ? null : geste('Lu et archivé', ['marquerCommeLu', 'archiver']), vers];
+        etat.genre === 'archived' ? null : geste('Marquer lu et archiver', ['marquerCommeLu', 'archiver']), vers];
     }
     outils.replaceChildren(...[el('label', {}, tout, n ? ` ${n} choisi${n > 1 ? 's' : ''}` : ' Tout'), el('label', {}, nonLus, ' Non lus seulement'), ...actions].filter(Boolean));
   }
